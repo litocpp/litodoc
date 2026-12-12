@@ -22,17 +22,18 @@ struct PreviewWire {
     Bytes    input;
     BytesMut output;
 };
+using SharedPreviewWire = Arc<rstd::sync::Mutex<PreviewWire>>;
 struct PreviewIO {
-    Arc<PreviewWire> wire;
-    auto             poll_read(mut_ref<PreviewIO> self, Context&, BytesMut& output)
+    SharedPreviewWire wire;
+    auto              poll_read(mut_ref<PreviewIO> self, Context&, BytesMut& output)
         -> Poll<rstd::io::Result<usize>> {
-        auto input = rstd::exchange(self->wire->input, Bytes {});
+        auto input = rstd::exchange(self->wire->lock().unwrap()->input, Bytes {});
         output.put_slice(input.as_slice());
         return Poll<rstd::io::Result<usize>>::Ready(Ok(input.len()));
     }
     auto poll_write(mut_ref<PreviewIO> self, Context&, const Bytes& input)
         -> Poll<rstd::io::Result<usize>> {
-        self->wire->output.put_slice(input.as_slice());
+        self->wire->lock().unwrap()->output.put_slice(input.as_slice());
         return Poll<rstd::io::Result<usize>>::Ready(Ok(input.len()));
     }
     auto poll_flush(mut_ref<PreviewIO>, Context&) -> Poll<rstd::io::Result<empty>> {
@@ -48,16 +49,16 @@ auto preview_exchange(rstd::async::Runtime&      runtime,
                       ref<str>                   path,
                       ref<str>                   method  = "GET"_str,
                       ref<str>                   headers = ""_str) -> String {
-    auto wire    = Arc<PreviewWire>::make();
+    auto wire    = SharedPreviewWire::make();
     auto request = rstd::format(
         "{} {} HTTP/1.1\r\nHost: preview\r\nConnection: close\r\n{}\r\n", method, path, headers);
-    wire->input = Bytes::copy_from_slice(request.as_str().as_bytes());
+    wire->lock().unwrap()->input = Bytes::copy_from_slice(request.as_str().as_bytes());
     EXPECT_TRUE(runtime.block_on(
         liserveto::serve_connection(PreviewIO { wire.clone() },
                                     Arc<liserveto::Endpoint>::make(endpoint.clone()),
                                     liserveto::Shutdown::make().unwrap(),
                                     {})));
-    return String::make(rstd::str_::from_utf8(wire->output.as_slice()).unwrap());
+    return String::make(rstd::str_::from_utf8(wire->lock().unwrap()->output.as_slice()).unwrap());
 }
 
 auto preview_request(ref<str> path, const liserveto::Shutdown& shutdown) -> liserveto::Request {

@@ -34,74 +34,68 @@ auto watch_digest(slice<u8> bytes) -> Result<String, String> {
 }
 
 auto scan_watch_layout(const BookWatchLayout& layout) -> Result<BookWatchSnapshot, String> {
-    auto                     entries = rstd::collections::BTreeMap<String, String>::make();
-    Vec<rstd::path::PathBuf> pending;
-    for (const auto& root : layout.roots) pending.push(root.clone());
-    while (! pending.is_empty()) {
-        auto path = pending.pop().unwrap();
-        if (watch_path_excluded(layout, path.as_path())) continue;
-        auto name = path.as_path().file_name();
-        if (name.is_some() && name->as_encoded_bytes() == ".git"_bytes) continue;
-        auto text = path.as_path().to_str();
-        if (text.is_none()) return Err(String::make("Book watch input path is not UTF-8"_str));
-        if (entries.contains_key(*text)) continue;
-        auto metadata = rstd::fs::symlink_metadata(path.as_path());
-        if (metadata.is_err()) {
-            auto error = rstd::move(metadata).unwrap_err();
-            if (error.kind() != rstd::io::ErrorKind { rstd::io::ErrorKind::NotFound })
-                return Err(rstd::format(
-                    "cannot inspect Book watch input '{}': {}", path.as_path(), error));
-            entries.insert(String::make(*text), String::make("missing"_str));
-            continue;
-        }
-        if (metadata->is_symlink()) {
-            auto target = rstd::fs::read_link(path.as_path());
-            if (target.is_err())
-                return Err(rstd::format("cannot inspect Book watch symlink '{}': {}",
-                                        path.as_path(),
-                                        rstd::move(target).unwrap_err()));
-            auto digest = rstd_try(watch_digest(target->as_path().as_os_str().as_encoded_bytes()));
-            entries.insert(String::make(*text), rstd::format("symlink:{}", digest));
-            continue;
-        }
-        if (metadata->is_dir()) {
-            // Creating an output's previously absent parents is not a source change.
-            auto excluded_parent = false;
-            for (const auto& excluded : layout.excluded)
-                if (excluded.as_path().strip_prefix(path.as_path()).is_some())
-                    excluded_parent = true;
-            if (! excluded_parent || path.as_path() == layout.root.as_path())
-                entries.insert(String::make(*text), String::make("directory"_str));
-            auto directory = rstd::fs::read_dir(path.as_path());
-            if (directory.is_err())
-                return Err(rstd::format("cannot scan Book watch directory '{}': {}",
-                                        path.as_path(),
-                                        rstd::move(directory).unwrap_err()));
-            for (auto item = directory->next(); item.is_some(); item = directory->next()) {
-                if (item->is_err())
-                    return Err(rstd::format("cannot scan Book watch directory '{}': {}",
-                                            path.as_path(),
-                                            rstd::move(*item).unwrap_err()));
-                auto entry = rstd::move(*item).unwrap();
-                pending.push(entry.path());
-            }
-            continue;
-        }
-        if (metadata->is_file()) {
-            auto bytes = rstd::fs::read(path.as_path());
-            if (bytes.is_err()) {
-                auto error = rstd::move(bytes).unwrap_err();
-                if (error.kind() != rstd::io::ErrorKind { rstd::io::ErrorKind::NotFound })
-                    return Err(rstd::format(
-                        "cannot fingerprint Book watch input '{}': {}", path.as_path(), error));
-                entries.insert(String::make(*text), String::make("missing"_str));
+    auto entries = rstd::collections::BTreeMap<String, String>::make();
+    for (const auto& root : layout.roots) {
+        if (watch_path_excluded(layout, root.as_path())) continue;
+        auto walk = rstd::fs::WalkDir::make(root.as_path()).follow_root_links(false).into_cursor();
+        while (auto item = walk.next()) {
+            if (item->is_err()) {
+                auto error = item->unwrap_err();
+                auto cause = error.io_error();
+                if (cause.is_none() ||
+                    (*cause)->kind() != rstd::io::ErrorKind { rstd::io::ErrorKind::NotFound })
+                    return Err(rstd::format("cannot scan Book watch input ({})", error));
+                auto text = error.path().to_str();
+                if (text.is_none()) return Err("Book watch input path is not UTF-8"_Str);
+                entries.insert(String::make(*text), "missing"_Str);
                 continue;
             }
-            auto digest = rstd_try(watch_digest(bytes->as_slice()));
-            entries.insert(String::make(*text), rstd::format("file:{}", digest));
-            continue;
+            auto entry = item->unwrap();
+            auto path  = entry.path();
+            auto type  = entry.file_type();
+            if (entry.file_name().as_encoded_bytes() == ".git"_bytes ||
+                watch_path_excluded(layout, path)) {
+                if (type.is_dir()) walk.skip_current_dir();
+                continue;
+            }
+            auto text = path.to_str();
+            if (text.is_none()) return Err("Book watch input path is not UTF-8"_Str);
+            if (entries.contains_key(*text)) {
+                if (type.is_dir()) walk.skip_current_dir();
+                continue;
+            }
+            if (type.is_symlink()) {
+                auto target = rstd::fs::read_link(path);
+                if (target.is_err())
+                    return Err(rstd::format("cannot inspect Book watch symlink '{}': {}",
+                                            path,
+                                            rstd::move(target).unwrap_err()));
+                auto digest =
+                    rstd_try(watch_digest(target->as_path().as_os_str().as_encoded_bytes()));
+                entries.insert(String::make(*text), rstd::format("symlink:{}", digest));
+            } else if (type.is_dir()) {
+                // Creating an output's previously absent parents is not a source change.
+                auto excluded_parent = layout.excluded.iter().any([&](auto excluded) {
+                    return excluded->as_path().starts_with(path);
+                });
+                if (! excluded_parent || path == layout.root.as_path())
+                    entries.insert(String::make(*text), "directory"_Str);
+            } else if (type.is_file()) {
+                auto bytes = rstd::fs::read(path);
+                if (bytes.is_err()) {
+                    auto error = rstd::move(bytes).unwrap_err();
+                    if (error.kind() != rstd::io::ErrorKind { rstd::io::ErrorKind::NotFound })
+                        return Err(rstd::format(
+                            "cannot fingerprint Book watch input '{}': {}", path, error));
+                    entries.insert(String::make(*text), "missing"_Str);
+                    continue;
+                }
+                auto digest = rstd_try(watch_digest(bytes->as_slice()));
+                entries.insert(String::make(*text), rstd::format("file:{}", digest));
+            } else {
+                entries.insert(String::make(*text), "special"_Str);
+            }
         }
-        entries.insert(String::make(*text), String::make("special"_str));
     }
     String description;
     auto   iterator = entries.iter();

@@ -741,6 +741,10 @@ TEST(Frontend, DirectoryAndEmbeddedResourcesShareValidation) {
     EXPECT_EQ(embedded->digest.as_str(), directory->digest.as_str());
     EXPECT_FALSE(embedded->supports_api);
     EXPECT_TRUE(embedded->supports_book);
+    write_text(root, "templates/nested/extra.html"_str, "extra"_str).unwrap();
+    auto extra = lito::site::load_frontend_directory(root);
+    ASSERT_TRUE(extra.is_err());
+    EXPECT_TRUE(extra.unwrap_err().as_str().contains("templates/nested/extra.html"_str));
 }
 
 TEST(Frontend, LoadsEmbeddedDefaultBundle) {

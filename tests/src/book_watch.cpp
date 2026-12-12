@@ -1,4 +1,5 @@
 #include <rstd/test/gtest.hpp>
+#include <rstd/macro.hpp>
 
 import rstd;
 import rstd.test;
@@ -92,6 +93,25 @@ TEST(BookWatch, FingerprintsContentsAndDirectoryMembership) {
     ASSERT_TRUE(removed.is_ok());
     EXPECT_NE(removed->digest.as_str(), added->digest.as_str());
 }
+
+#if RSTD_OS_UNIX
+TEST(BookWatch, TracksLinkTargetsWithoutScanningThroughLinks) {
+    auto project = rstd::test::TempDir::make().unwrap();
+    auto outside = rstd::test::TempDir::make().unwrap();
+    auto root    = project.path();
+    make_book(root).unwrap();
+    auto link = child(root, "src/link"_str);
+    rstd::fs::soft_link(outside.path(), link.as_path()).unwrap();
+    auto session =
+        lito::book::BookWatchSession::open({ .directory = PathBuf::from(root) }).unwrap();
+    auto before = session.scan().unwrap();
+    write_text(outside.path(), "new.txt"_str, "ignored"_str).unwrap();
+    EXPECT_EQ(session.scan().unwrap().digest.as_str(), before.digest.as_str());
+    rstd::fs::remove_file(link.as_path()).unwrap();
+    rstd::fs::soft_link("missing"_str, link.as_path()).unwrap();
+    EXPECT_NE(session.scan().unwrap().digest.as_str(), before.digest.as_str());
+}
+#endif
 
 TEST(BookWatch, ExcludesPublicationAndStablePreviewRoot) {
     auto temporary = rstd::test::TempDir::make();

@@ -431,46 +431,31 @@ auto read_frontend_file(ref<rstd::path::Path> root, ref<str> relative, ref<str> 
 }
 
 auto validate_frontend_directory(ref<rstd::path::Path>                      root,
-                                 ref<rstd::path::Path>                      directory,
                                  const rstd::collections::BTreeSet<String>& declared)
     -> Result<empty, String> {
-    auto opened = rstd::fs::read_dir(directory);
-    if (opened.is_err())
-        return Err(rstd::format("cannot enumerate frontend directory '{}': {}",
-                                directory,
-                                rstd::move(opened).unwrap_err()));
-    auto entries = rstd::move(opened).unwrap();
-    for (auto next = entries.next(); next.is_some(); next = entries.next()) {
-        auto item = rstd::move(next).unwrap();
-        if (item.is_err())
-            return Err(rstd::format("cannot enumerate frontend directory '{}': {}",
-                                    directory,
-                                    rstd::move(item).unwrap_err()));
-        auto entry = rstd::move(item).unwrap();
-        auto type  = entry.file_type();
-        if (type.is_err())
-            return Err(rstd::format("cannot inspect frontend entry '{}': {}",
-                                    entry.path().as_path(),
-                                    rstd::move(type).unwrap_err()));
-        auto path = entry.path();
-        if (type->is_symlink())
-            return Err(rstd::format("frontend entry '{}' must not be a symlink", path.as_path()));
-        if (type->is_dir()) {
-            auto nested = validate_frontend_directory(root, path.as_path(), declared);
-            if (nested.is_err()) return nested;
-            continue;
-        }
-        if (! type->is_file())
-            return Err(rstd::format("frontend entry '{}' must be a regular file", path.as_path()));
-        auto relative = path.as_path().strip_prefix(root);
-        if (relative.is_none())
-            return Err(rstd::format("frontend entry '{}' escapes its root", path.as_path()));
-        auto text = (*relative).to_str();
-        if (text.is_none())
-            return Err(rstd::format("frontend entry '{}' is not valid UTF-8", path.as_path()));
-        if (! declared.contains(*text))
+    auto walk = rstd::fs::WalkDir::make(root).min_depth(usize(1)).into_cursor();
+    while (auto item = walk.next()) {
+        if (item->is_err())
             return Err(
-                rstd::format("frontend resource '{}' is not declared by frontend.json", *text));
+                rstd::format("cannot enumerate frontend directory ({})", item->unwrap_err()));
+        auto entry = item->unwrap();
+        auto type  = entry.file_type();
+        if (type.is_dir()) continue;
+        if (type.is_symlink())
+            return Err(rstd::format("frontend entry '{}' must not be a symlink", entry.path()));
+        if (! type.is_file())
+            return Err(rstd::format("frontend entry '{}' must be a regular file", entry.path()));
+        auto resource = String::make();
+        for (auto component : entry.relative_path().components()) {
+            auto text = component.as_os_str().to_str();
+            if (text.is_none())
+                return Err(rstd::format("frontend entry '{}' is not valid UTF-8", entry.path()));
+            if (! resource.is_empty()) resource.push_ascii('/');
+            resource.push_str(*text);
+        }
+        if (! declared.contains(resource.as_str()))
+            return Err(
+                rstd::format("frontend resource '{}' is not declared by frontend.json", resource));
     }
     return Ok(empty {});
 }
@@ -480,7 +465,7 @@ auto load_frontend_directory(ref<rstd::path::Path> root) -> Result<FrontendBundl
     if (manifest_resource.is_err()) return Err(rstd::move(manifest_resource).unwrap_err());
     auto description = describe_frontend_manifest(manifest_resource->contents.as_str());
     if (description.is_err()) return Err(rstd::move(description).unwrap_err());
-    auto valid_directory = validate_frontend_directory(root, root, description->declared);
+    auto valid_directory = validate_frontend_directory(root, description->declared);
     if (valid_directory.is_err()) return Err(rstd::move(valid_directory).unwrap_err());
     auto resources = rstd::collections::BTreeMap<String, FrontendResource>::make();
     resources.insert(String::make("frontend.json"_str), rstd::move(manifest_resource).unwrap());

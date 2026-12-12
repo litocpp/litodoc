@@ -314,9 +314,9 @@ public:
         {
             auto current = state_->current.lock().unwrap();
             if (current->number == u64::MAX) return Err("preview generation exhausted"_Str);
-            number       = current->number + u64(1);
-            next->number = number;
-            previous     = current->site.take();
+            number                          = current->number + u64(1);
+            next.get_mut().unwrap()->number = number;
+            previous                        = current->site.take();
             current->site.insert(rstd::move(next));
             current->number = number;
             state_->changes.send_replace(number);
