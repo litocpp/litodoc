@@ -231,6 +231,18 @@ struct BookWatchLayout {
 
 struct BookWatchSnapshot {
     String digest;
+
+    auto operator==(const BookWatchSnapshot&) const noexcept -> bool = default;
 };
 
 } // namespace lito::book
+
+export namespace rstd
+{
+template<>
+struct Impl<cmp::PartialEq<lito::book::BookWatchSnapshot>, lito::book::BookWatchSnapshot>
+    : cmp::PartialEqFromOperator<lito::book::BookWatchSnapshot> {};
+
+template<>
+struct Impl<cmp::Eq, lito::book::BookWatchSnapshot> {};
+} // namespace rstd

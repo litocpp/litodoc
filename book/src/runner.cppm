@@ -61,8 +61,7 @@ auto rebuild(BookWatchSession&                    session,
 }
 
 void report_build_error(Option<String>& previous, String error) {
-    if (previous.is_none() || previous->as_str() != error.as_str())
-        rstd::io::eprintln("litobook: {}", error);
+    if (previous.is_none() || *previous != error) rstd::io::eprintln("litobook: {}", error);
     previous.insert(rstd::move(error));
 }
 
@@ -78,24 +77,23 @@ auto build_loop(BookBuildInput                input,
         auto excluded = session.exclude(temporary_root->as_path());
         if (excluded.is_err()) return Err(rstd::move(excluded).unwrap_err());
     }
-    Option<String> baseline;
-    Option<String> pending;
-    Option<String> previous_error;
+    Option<BookWatchSnapshot> baseline;
+    Option<BookWatchSnapshot> pending;
+    Option<String>            previous_error;
     while (! stop->load()) {
         auto scanned = session.scan();
         if (scanned.is_err()) {
             pending = None();
             report_build_error(previous_error, rstd::move(scanned).unwrap_err());
-        } else if (baseline.is_none() || baseline->as_str() != scanned->digest.as_str()) {
-            if (baseline.is_some() &&
-                (pending.is_none() || pending->as_str() != scanned->digest.as_str())) {
-                pending.insert(rstd::move(scanned->digest));
+        } else if (auto current = scanned.ok(); current != baseline) {
+            if (baseline.is_some() && current != pending) {
+                pending = rstd::move(current);
                 if (! stop->load())
                     rstd::thread::park_timeout(rstd::time::Duration::from_millis(interval_ms));
                 continue;
             }
-            pending = None();
-            baseline.insert(rstd::move(scanned->digest));
+            pending    = None();
+            baseline   = rstd::move(current);
             auto built = rebuild(session, preview, temporary_root);
             if (built.is_err()) {
                 auto failure = rstd::move(built).unwrap_err();

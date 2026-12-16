@@ -10,6 +10,8 @@ using namespace rstd::prelude;
 using namespace rstd::literals;
 using PathBuf = rstd::path::PathBuf;
 
+static_assert(rstd::Impled<Option<lito::book::BookWatchSnapshot>, Eq>);
+
 namespace
 {
 
@@ -83,15 +85,15 @@ TEST(BookWatch, FingerprintsContentsAndDirectoryMembership) {
     ASSERT_TRUE(file->set_modified(rstd::move(modified).unwrap()).is_ok());
     auto changed = session.scan();
     ASSERT_TRUE(changed.is_ok());
-    EXPECT_NE(changed->digest.as_str(), first->digest.as_str());
+    EXPECT_NE(*changed, *first);
     ASSERT_TRUE(write_text(root, "src/new/image.svg"_str, "<svg/>"_str).is_ok());
     auto added = session.scan();
     ASSERT_TRUE(added.is_ok());
-    EXPECT_NE(added->digest.as_str(), changed->digest.as_str());
+    EXPECT_NE(*added, *changed);
     ASSERT_TRUE(rstd::fs::remove_file(child(root, "src/new/image.svg"_str).as_path()).is_ok());
     auto removed = session.scan();
     ASSERT_TRUE(removed.is_ok());
-    EXPECT_NE(removed->digest.as_str(), added->digest.as_str());
+    EXPECT_NE(*removed, *added);
 }
 
 #if RSTD_OS_UNIX
@@ -106,10 +108,10 @@ TEST(BookWatch, TracksLinkTargetsWithoutScanningThroughLinks) {
         lito::book::BookWatchSession::open({ .directory = PathBuf::from(root) }).unwrap();
     auto before = session.scan().unwrap();
     write_text(outside.path(), "new.txt"_str, "ignored"_str).unwrap();
-    EXPECT_EQ(session.scan().unwrap().digest.as_str(), before.digest.as_str());
+    EXPECT_EQ(session.scan().unwrap(), before);
     rstd::fs::remove_file(link.as_path()).unwrap();
     rstd::fs::soft_link("missing"_str, link.as_path()).unwrap();
-    EXPECT_NE(session.scan().unwrap().digest.as_str(), before.digest.as_str());
+    EXPECT_NE(session.scan().unwrap(), before);
 }
 #endif
 
@@ -135,7 +137,7 @@ TEST(BookWatch, ExcludesPublicationAndStablePreviewRoot) {
     ASSERT_TRUE(write_text(root, ".git/index"_str, "git"_str).is_ok());
     auto after = session.scan();
     ASSERT_TRUE(after.is_ok());
-    EXPECT_EQ(after->digest.as_str(), before->digest.as_str());
+    EXPECT_EQ(*after, *before);
     auto count      = session.layout().excluded.len();
     auto generation = session.prepare(Some(child(root, "preview/generation-b"_str)));
     ASSERT_TRUE(generation.is_ok());
@@ -146,7 +148,7 @@ TEST(BookWatch, ExcludesPublicationAndStablePreviewRoot) {
     ASSERT_TRUE(lito::book::publish(*generation).is_ok());
     auto published = session.scan();
     ASSERT_TRUE(published.is_ok());
-    EXPECT_EQ(published->digest.as_str(), before->digest.as_str());
+    EXPECT_EQ(*published, *before);
 }
 
 TEST(BookWatch, RecoversMissingManifestAndMissingChapter) {
@@ -163,7 +165,7 @@ TEST(BookWatch, RecoversMissingManifestAndMissingChapter) {
     ASSERT_TRUE(make_book(root).is_ok());
     auto created = session.scan();
     ASSERT_TRUE(created.is_ok());
-    EXPECT_NE(created->digest.as_str(), empty->digest.as_str());
+    EXPECT_NE(*created, *empty);
     auto prepared = session.prepare();
     ASSERT_TRUE(prepared.is_ok());
     ASSERT_TRUE(lito::book::publish(*prepared).is_ok());
@@ -182,7 +184,7 @@ TEST(BookWatch, RecoversMissingManifestAndMissingChapter) {
     ASSERT_TRUE(write_text(root, "src/next.md"_str, "# Next\n"_str).is_ok());
     auto repaired = session.scan();
     ASSERT_TRUE(repaired.is_ok());
-    EXPECT_NE(repaired->digest.as_str(), failed->digest.as_str());
+    EXPECT_NE(*repaired, *failed);
     EXPECT_TRUE(session.prepare().is_ok());
 }
 
@@ -206,12 +208,12 @@ TEST(BookWatch, TracksMissingExternalFrontendAndNewFiles) {
     ASSERT_TRUE(make_frontend(frontend.as_path()).is_ok());
     auto created = session.scan();
     ASSERT_TRUE(created.is_ok());
-    EXPECT_NE(created->digest.as_str(), missing->digest.as_str());
+    EXPECT_NE(*created, *missing);
     EXPECT_TRUE(session.prepare().is_ok());
     ASSERT_TRUE(write_text(frontend.as_path(), "unexpected.css"_str, "body{}"_str).is_ok());
     auto added = session.scan();
     ASSERT_TRUE(added.is_ok());
-    EXPECT_NE(added->digest.as_str(), created->digest.as_str());
+    EXPECT_NE(*added, *created);
     EXPECT_TRUE(session.prepare().is_err());
     ASSERT_TRUE(
         rstd::fs::remove_file(child(frontend.as_path(), "unexpected.css"_str).as_path()).is_ok());

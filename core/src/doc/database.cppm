@@ -218,14 +218,9 @@ auto make_database(Vec<PackageInput> packages) -> Result<Database, String> {
 
                     auto mutable_module = modules.get_mut(module_name).unwrap();
                     for (const auto& reexport : unit.reexports) {
-                        auto duplicate = false;
-                        for (const auto& existing : mutable_module->reexports) {
-                            if (existing.as_str() == reexport.logical_module.as_str()) {
-                                duplicate = true;
-                                break;
-                            }
-                        }
-                        if (! duplicate)
+                        if (! mutable_module->reexports.iter().any([&](auto existing) {
+                                return *existing == reexport.logical_module;
+                            }))
                             mutable_module->reexports.push(reexport.logical_module.clone());
                     }
                     package.unsupported += unit.unsupported;

@@ -42,14 +42,15 @@ auto validate_html_link(const SiteLink&     link,
                         const PreparedBook& prepared,
                         const Vec<String>&  outputs) -> Result<empty, String> {
     if (link.output.is_none()) return Ok(empty {});
-    bool found = false;
-    for (const auto& output : outputs) found = found || output.as_str() == link.output->as_str();
-    if (! found) return Err(rstd::format("site link references missing output '{}'", *link.output));
+    if (! outputs.iter().any([&](auto output) {
+            return *output == *link.output;
+        }))
+        return Err(rstd::format("site link references missing output '{}'", *link.output));
     if (link.fragment.is_none() || link.fragment->is_empty()) return Ok(empty {});
     for (auto index = usize {}; index < prepared.graph.pages.len(); ++index) {
-        if (prepared.graph.pages[index].output.as_str() != link.output->as_str()) continue;
+        if (prepared.graph.pages[index].output != *link.output) continue;
         for (const auto& heading : prepared.content.pages[index].document.headings)
-            if (heading.anchor.as_str() == link.fragment->as_str()) return Ok(empty {});
+            if (heading.anchor == *link.fragment) return Ok(empty {});
     }
     return Err(rstd::format("site link references missing fragment '{}'", *link.fragment));
 }
@@ -66,10 +67,9 @@ auto prepare_html_publication(const BookProject& project,
         project.html.site_url.is_some() ? String::make(project.html.site_url->url.path()) : "/"_Str;
     auto has_index = false;
     for (const auto& metadata : project.html.pages) {
-        bool found = false;
-        for (const auto& page : graph.pages)
-            found = found || page.source.as_str() == metadata.source.as_str();
-        if (! found)
+        if (! graph.pages.iter().any([&](auto page) {
+                return page->source == metadata.source;
+            }))
             return Err(
                 rstd::format("page metadata references unknown chapter '{}'", metadata.source));
     }
@@ -79,7 +79,7 @@ auto prepare_html_publication(const BookProject& project,
         has_index = has_index || page.output.as_str() == "index.html"_str;
         if (project.description.is_some()) page.description.insert(project.description->clone());
         for (const auto& metadata : project.html.pages)
-            if (metadata.source.as_str() == chapter.source.as_str())
+            if (metadata.source == chapter.source)
                 page.description.insert(metadata.description.clone());
         if (project.html.site_url.is_some())
             page.canonical.insert(
