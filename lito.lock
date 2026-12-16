@@ -11,9 +11,9 @@ dependencies = [
 
 [[packages]]
 name = "lihttpto"
-version = "0.1.4"
+version = "0.1.7"
 source = "registry+https://registry.litocpp.org/"
-checksum = "f574b8b3cb5dc35f38226907cb5799d3f81ef9a71f68e26938870565bbc3d4ad"
+checksum = "2cc2788049f015dcb22b4ba06afa39e1936e0488479c5a609b636dc4cbbab96c"
 dependencies = [
   "rstd-parse",
   "rstd-std",
@@ -43,9 +43,9 @@ dependencies = [
 
 [[packages]]
 name = "liserveto"
-version = "0.1.3"
+version = "0.1.5"
 source = "registry+https://registry.litocpp.org/"
-checksum = "49ed1b696d81b0084f1f7ffc6fad5a808c7a2d9ae5f1cd383369d8e0aab98de3"
+checksum = "91e4b52bf15e26e4a98a034c30cff88b614984997fcc8937ad31b7904f429c03"
 dependencies = [
   "lihttpto",
   "liresto",
@@ -134,6 +134,12 @@ architectures = [
   "x86_64",
 ]
 
+[[packages.npm]]
+name = "highlight.js"
+version = "11.12.0"
+url = "https://registry.npmjs.org/highlight.js/-/highlight.js-11.12.0.tgz"
+integrity = "sha512-nbfWpyRMcMrPMmDwJB+dhX/eiaPKtc2RB+0QZskqJ3WjRA/FDS0e9hZrx8EC/lbEv8gXy98FcDbNa/dspAaJMg=="
+
 [[packages]]
 name = "liunicode"
 version = "0.1.1"
@@ -156,9 +162,9 @@ dependencies = [
 
 [[packages]]
 name = "rstd-alloc"
-version = "0.1.15"
+version = "0.1.21"
 source = "registry+https://registry.litocpp.org/"
-checksum = "5cf687a31b57883ffea1449002ce0baabe23323237218ab98f46bd9349b8a4fc"
+checksum = "7e212e1fa429b19ff1678f20ea7163be30b9c18e1cbb7c5baf876008d8a81485"
 dependencies = [
   "rstd-core",
   "rstd-runtime",
@@ -166,24 +172,24 @@ dependencies = [
 
 [[packages]]
 name = "rstd-argparse"
-version = "0.1.15"
+version = "0.1.21"
 source = "registry+https://registry.litocpp.org/"
-checksum = "e227c722387fb5c4b336eedecc3b66267eb3ff4e831a9e5129d02063caa21f5b"
+checksum = "fd81c4caef5d3a541e85d8a01b0dfe579aa932e4c10fe2d127a9d1d63f0a147a"
 dependencies = [
   "rstd-std",
 ]
 
 [[packages]]
 name = "rstd-basic"
-version = "0.1.15"
+version = "0.1.21"
 source = "registry+https://registry.litocpp.org/"
-checksum = "05161743f9f3d60173f6858c433611915d80e24c357623c4b23db9011dea2cae"
+checksum = "75a8be29418a8867039eff0ed0161c453de597f93590cdfc8cb6108c6605b2a5"
 
 [[packages]]
 name = "rstd-core"
-version = "0.1.15"
+version = "0.1.21"
 source = "registry+https://registry.litocpp.org/"
-checksum = "dc63868984249e22e865958f92c964565bf9c1f1a2bd2b330f48c3d391a42cdd"
+checksum = "c2a9891c2f8f74b86788d2a81a1f3fe0e2ba52c17e5496125fe48eb3deac14df"
 dependencies = [
   "rstd-basic",
   "rstd-runtime",
@@ -191,9 +197,9 @@ dependencies = [
 
 [[packages]]
 name = "rstd-json"
-version = "0.1.15"
+version = "0.1.21"
 source = "registry+https://registry.litocpp.org/"
-checksum = "e9bd7ba456caaa624670da94cb292bf70b37d5fd5ebe10c4921efc0b2ea20239"
+checksum = "a18741b2db31d8a9bef04d1e2baf55de474ae81d8c45bc5baf7a07170b6e42e1"
 dependencies = [
   "rstd-core",
   "rstd-parse",
@@ -203,15 +209,18 @@ dependencies = [
 
 [[packages]]
 name = "rstd-nostd"
-version = "0.1.15"
+version = "0.1.21"
 source = "registry+https://registry.litocpp.org/"
-checksum = "9a882ae276858cf0d33109beee26cdce65a48586043c9fd4a0b52d582a221b70"
+checksum = "2a9344f057887a35a3144769cac7a9fcf2308be7a4a5fc3d9be42e94a04481c9"
+dependencies = [
+  "rstd-runtime",
+]
 
 [[packages]]
 name = "rstd-parse"
-version = "0.1.15"
+version = "0.1.21"
 source = "registry+https://registry.litocpp.org/"
-checksum = "67e5741a7fc14755c0337a764b1aa6ee3f978755a4eca743bee28425825cb038"
+checksum = "82011f31d1306c149d98767d887e81c7643f43ea2d08ab1a023e5999534e87e1"
 dependencies = [
   "rstd-alloc",
   "rstd-core",
@@ -219,24 +228,24 @@ dependencies = [
 
 [[packages]]
 name = "rstd-runtime"
-version = "0.1.15"
+version = "0.1.21"
 source = "registry+https://registry.litocpp.org/"
-checksum = "b240844d9e564bf379589846bf97a267b7ecec54ef5254726c75b30d5c20af9b"
+checksum = "a62dd9e69ac121f5badc8e01c4363f89631c675d194b3b3ce5470dd3685b4dfa"
 
 [[packages]]
 name = "rstd-serde"
-version = "0.1.15"
+version = "0.1.21"
 source = "registry+https://registry.litocpp.org/"
-checksum = "6bbaa21de113efed8ce1b49f4f096675e90ab039b0f8b1a23860190ae6524826"
+checksum = "981073567aff0bfb9f26ef535c0b6451a15aa983e2e6086a4f7de177d6bc4ed9"
 dependencies = [
   "rstd-alloc",
 ]
 
 [[packages]]
 name = "rstd-std"
-version = "0.1.15"
+version = "0.1.21"
 source = "registry+https://registry.litocpp.org/"
-checksum = "9ce5825219175f9f1eafe8cac663679c9939b3976f96ab3d031210972332e7cc"
+checksum = "9fd063b2675fdb7d0fa8255da259b1a926c747a2df3e0841a401738b0207ba88"
 dependencies = [
   "rstd-alloc",
   "rstd-core",
@@ -245,18 +254,18 @@ dependencies = [
 
 [[packages]]
 name = "rstd-test"
-version = "0.1.15"
+version = "0.1.21"
 source = "registry+https://registry.litocpp.org/"
-checksum = "bf437fe103b415ea924f7810d21a6a0060c11fa4db3570cdc9a85192abbd2fd8"
+checksum = "0d65d8843bea821c4c402ea6c00220a4f1d73a71ca8e63a70130e98abca99729"
 dependencies = [
   "rstd-std",
 ]
 
 [[packages]]
 name = "rstd-toml"
-version = "0.1.15"
+version = "0.1.21"
 source = "registry+https://registry.litocpp.org/"
-checksum = "8fcc58c9e7554ace6e14a5704a3d19673085cc2f72bed6871ba61972470de8aa"
+checksum = "17252288029290002e89dc3fee93932c04ac198a6a3d0ed8990a9f43d1510aef"
 dependencies = [
   "rstd-alloc",
   "rstd-core",

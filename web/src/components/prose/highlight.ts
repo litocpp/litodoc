@@ -1,5 +1,5 @@
-import core from "../../vendor/highlight.js/core.cjs";
-import cpp from "../../vendor/highlight.js/cpp.cjs";
+import core from "highlight.js/lib/core";
+import cpp from "highlight.js/lib/languages/cpp";
 
 const highlighter = core.newInstance();
 highlighter.configure({ classPrefix: "syntax-" });

@@ -1,6 +1,7 @@
 local esbuild = lito.tool("esbuild")
 local embed = require("@lito.resource")
 local target = lito.target({ kind = "lib", name = "litodoc-web" })
+local packages = lito.npm_dependencies(target)
 
 local frontend_sources = {
   "static/fonts/IBMPlexSans-Bold-Latin1.woff2",
@@ -20,8 +21,6 @@ local frontend_sources = {
   "components/page-navigation/style.css",
   "components/prose/element.ts",
   "components/prose/highlight.ts",
-  "vendor/highlight.js/core.cjs",
-  "vendor/highlight.js/cpp.cjs",
   "styles/syntax.css",
   "components/prose/style.css",
   "components/search/element.ts",
@@ -39,10 +38,10 @@ local frontend_sources = {
 }
 
 local resources = {
-  { path = "static/highlight-LICENSE.txt", source = "src/vendor/highlight.js/LICENSE" },
+  { path = "static/highlight-LICENSE.txt", source = packages.file("highlight.js", "LICENSE") },
   { path = "static/fonts/LICENSE.txt", source = "src/static/fonts/LICENSE.txt" },
   { path = "frontend.json", source = "frontend.json" },
-  { path = "static/app.js", entry = "app.ts", target = "es2020" },
+  { path = "static/app.js", entry = "app.ts", target = "es2020", npm = packages },
   { path = "static/favicon.svg", source = "src/static/favicon.svg" },
   { path = "static/style.css", entry = "styles/style.css" },
   { path = "static/theme-bootstrap.js", entry = "theme-bootstrap.ts", target = "es2020" },
@@ -80,6 +79,7 @@ for index = 1, #resources do
     generated = lito.run({
       tool = esbuild,
       cwd = "src",
+      npm = resource.npm,
       args = args,
       inputs = frontend_sources,
       outputs = { output },

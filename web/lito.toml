@@ -10,6 +10,9 @@ module = "lito.doc.web"
 archive = "lito.doc.web"
 sources = ["src/lib.cppm", "src/lib.cpp"]
 
+[npm-dependencies]
+"highlight.js" = "11.12.0"
+
 [build-tools.esbuild]
 version = "0.28.1"
 executable = "bin/esbuild"
