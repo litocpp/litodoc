@@ -62,7 +62,7 @@ checksum = "2c38814027b30a43b79cdfcd7428c2d303cf3dede097c63dc1027d6c171339c9"
 
 [[packages]]
 name = "litobook"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
   "liserveto",
   "litodoc-core",
@@ -73,7 +73,7 @@ dependencies = [
 
 [[packages]]
 name = "litodoc"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
   "licrypto",
   "litodoc-core",
@@ -85,7 +85,7 @@ dependencies = [
 
 [[packages]]
 name = "litodoc-core"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
   "licrypto",
   "lihttpto",
@@ -98,7 +98,7 @@ dependencies = [
 
 [[packages]]
 name = "litodoc-tests"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
   "licrypto",
   "litobook",
@@ -110,7 +110,7 @@ dependencies = [
 
 [[packages]]
 name = "litodoc-web"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
   "liresto",
   "lito-resource",
